@@ -1,4 +1,5 @@
 #include "scifi.h"
+#include "bessel.h"
 
 #include <algorithm>
 #include <cmath>
@@ -62,7 +63,7 @@ void SciFiModel::keyOn(int midi, int velocity) {
   n.zDecay = std::exp(-1 / (tauZ * fs));
   n.zDecay4 = std::exp(-4 / (tauZ * fs));
   n.bias = 0.15 + 0.35 * urand();
-  n.dc = std::sin(n.bias) * std::cyl_bessel_j(0.0, std::min(z0, 20.0));
+  n.dc = std::sin(n.bias) * besselJ(0, std::min(z0, 20.0));
   n.foldAmp = 0.35 + 0.65 * v;
   n.relDecay = std::exp(-1 / (0.15 * fs));
   n.phi = 0;  // (sine phase from zero: the shot starts at once, no click)
@@ -120,8 +121,8 @@ float SciFiModel::sample() {
       // error is under -90 dB)
       if ((n.age & 3) == 0) {
         const double zEnd = std::min(n.z * n.zDecay4, std::max(0.0, 20000 / fi - 3));
-        n.dc = std::sin(n.bias) * std::cyl_bessel_j(0.0, z);
-        n.dcStep = (std::sin(n.bias) * std::cyl_bessel_j(0.0, zEnd) - n.dc) / 4;
+        n.dc = std::sin(n.bias) * besselJ(0, z);
+        n.dcStep = (std::sin(n.bias) * besselJ(0, zEnd) - n.dc) / 4;
       } else {
         n.dc += n.dcStep;
       }

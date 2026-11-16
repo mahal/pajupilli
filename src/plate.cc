@@ -1,5 +1,6 @@
 #include "plate.h"
 #include "calibrate.h"
+#include "bessel.h"
 #include "rng.h"
 #include "vmath.h"
 
@@ -105,18 +106,18 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 double urand(Rng& r) { return r.unit(); }  // 0 .. 1
 double jd(int m, double x) {  // J_m'
-  return m == 0 ? -std::cyl_bessel_j(1.0, x) : std::cyl_bessel_j(double(m - 1), x) - m / x * std::cyl_bessel_j(double(m), x);
+  return m == 0 ? -besselJ(1, x) : besselJ(m - 1, x) - m / x * besselJ(m, x);
 }
 double idr(int m, double x) {  // I_m' / I_m
-  return m == 0 ? std::cyl_bessel_i(1.0, x) / std::cyl_bessel_i(0.0, x)
-                : std::cyl_bessel_i(double(m - 1), x) / std::cyl_bessel_i(double(m), x) - m / x;
+  return m == 0 ? besselI(1, x) / besselI(0, x)
+                : besselI(m - 1, x) / besselI(m, x) - m / x;
 }
 // The free edge: no bending moment and no shear there. For the shape
 // J_m(l r / R) + C I_m(l r / R): the two conditions' terms (the I ones per
 // unit I_m(l)), and their determinant, zero at a mode.
 struct Edge { double aJ, aI, bJ, bI; };
 Edge edge(int m, double l, double nu) {
-  const double J = std::cyl_bessel_j(double(m), l), Jp = jd(m, l), Ir = idr(m, l), m2 = double(m) * m;
+  const double J = besselJ(m, l), Jp = jd(m, l), Ir = idr(m, l), m2 = double(m) * m;
   Edge e;
   e.aJ = -(l * l * J + (1 - nu) * (l * Jp - m2 * J));
   e.aI = l * l - (1 - nu) * (l * Ir - m2);
@@ -200,7 +201,7 @@ void Plate::build() {
       const double l = roots[i];
       const int nc = int(i) + (m < 2 ? 1 : 0);  // nodal circles
       const Edge e = edge(m, l, spec.nu);
-      const double C = -e.aJ / e.aI, Il = std::cyl_bessel_i(double(m), l);
+      const double C = -e.aJ / e.aI, Il = besselI(m, l);
       famL.push_back(l);
       famC.push_back(C);
       tab_.resize(size_t(fam + 1) * (kRadii + 1));
@@ -208,7 +209,7 @@ void Plate::build() {
       double sum = 0, curv = 0;
       for (int j = 0; j <= kRadii; ++j) {
         const double x = l * j / kRadii;
-        const double w = std::cyl_bessel_j(double(m), x) + C * std::cyl_bessel_i(double(m), x) / Il;
+        const double w = besselJ(m, x) + C * besselI(m, x) / Il;
         t[j] = float(w);
         const double r = R * j / kRadii;
         const double e = w * w * r * (R / kRadii) * (j == 0 || j == kRadii ? 0.5 : 1.0);
@@ -453,7 +454,7 @@ double Plate::energy() const {
 // angular integrals of three cosines exact.
 namespace {
 double ipr(int m, double x) {  // I_m'
-  return m == 0 ? std::cyl_bessel_i(1.0, x) : std::cyl_bessel_i(double(m - 1), x) - m / x * std::cyl_bessel_i(double(m), x);
+  return m == 0 ? besselI(1, x) : besselI(m - 1, x) - m / x * besselI(m, x);
 }
 // int_0^2pi cos(m1 t - p1) cos(m2 t - p2) cos(m3 t - p3) dt
 double cos3(int m1, double p1, int m2, double p2, int m3, double p3) {
@@ -484,10 +485,10 @@ void Plate::nlBuild(const std::vector<double>& famL, const std::vector<double>& 
     famIdx[f] = int(famM.size());
     const int m = m_[k];
     famM.push_back(m);
-    const double l = famL[f], C = famC[f], Il = std::cyl_bessel_i(double(m), l), sc = l / R, nr = norm_[k];
+    const double l = famL[f], C = famC[f], Il = besselI(m, l), sc = l / R, nr = norm_[k];
     std::vector<double> a(kNr), a1(kNr), a2(kNr);
     for (int j = 0; j < kNr; ++j) {
-      const double x = sc * rr[j], J = std::cyl_bessel_j(double(m), x), I = std::cyl_bessel_i(double(m), x) / Il;
+      const double x = sc * rr[j], J = besselJ(m, x), I = besselI(m, x) / Il;
       const double Jp = jd(m, x), Ip = ipr(m, x) / Il;
       const double Jpp = -Jp / x - (1 - double(m) * m / (x * x)) * J, Ipp = -Ip / x + (1 + double(m) * m / (x * x)) * I;
       a[j] = nr * (J + C * I);
@@ -504,7 +505,7 @@ void Plate::nlBuild(const std::vector<double>& famL, const std::vector<double>& 
   std::vector<Airy> airy;
   std::vector<std::vector<double>> ac;
   for (int m = 0; m < 400; ++m) {
-    auto clamp = [m](double x) { return jd(m, x) * std::cyl_bessel_i(double(m), x) - std::cyl_bessel_j(double(m), x) * ipr(m, x); };
+    auto clamp = [m](double x) { return jd(m, x) * besselI(m, x) - besselJ(m, x) * ipr(m, x); };
     double x0 = std::max(0.5, 0.9 * m), y0 = clamp(x0);
     if (x0 > lmax) break;
     for (double x = x0 + 0.02; x < lmax; x += 0.02) {
@@ -515,12 +516,12 @@ void Plate::nlBuild(const std::vector<double>& famL, const std::vector<double>& 
           const double md = 0.5 * (lo + hi), ym = clamp(md);
           if ((ylo < 0) != (ym < 0)) hi = md; else { lo = md; ylo = ym; }
         }
-        const double l = 0.5 * (lo + hi), k = std::cyl_bessel_j(double(m), l) / std::cyl_bessel_i(double(m), l);
+        const double l = 0.5 * (lo + hi), k = besselJ(m, l) / besselI(m, l);
         std::vector<double> c(kNr);
         double sum = 0;
         for (int j = 0; j < kNr; ++j) {
           const double xx = l * rr[j] / R;
-          c[j] = std::cyl_bessel_j(double(m), xx) - k * std::cyl_bessel_i(double(m), xx);
+          c[j] = besselJ(m, xx) - k * besselI(m, xx);
           sum += c[j] * c[j] * rr[j] * dr;
         }
         const double nrm = 1 / std::sqrt(sum * (m == 0 ? 2 * kPi : kPi));
