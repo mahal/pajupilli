@@ -1,4 +1,5 @@
 #include "plate.h"
+#include "calibrate.h"
 #include "rng.h"
 #include "vmath.h"
 
@@ -30,7 +31,7 @@ std::map<std::string, std::string>& memCache() {
 const std::string& binaryId() {
   static const std::string id = [] {
     struct stat st;
-    if (stat("/proc/self/exe", &st) != 0) return std::string();
+    if (!statSelf(&st)) return std::string();
     return std::to_string(st.st_size) + "/" + std::to_string(st.st_mtime);
   }();
   return id;

@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "band.h"
+#include "calibrate.h"
 #include "cymbal.h"
 #include "compass.h"
 #include "heard.h"
@@ -24,6 +25,8 @@
 #include "vmath.h"
 #include "vibbar_data.h"
 #include "maqam.h"
+
+extern char** environ;
 
 namespace pajupilli {
 
@@ -431,7 +434,7 @@ namespace {
 std::string revCymbalCache(double fs) {
   const char* home = std::getenv("HOME");
   struct stat st;
-  if (std::getenv("PJ_NOCALCACHE") || !home || stat("/proc/self/exe", &st) != 0) return "";
+  if (std::getenv("PJ_NOCALCACHE") || !home || !statSelf(&st)) return "";
   std::string key = std::to_string(st.st_size) + "/" + std::to_string(st.st_mtime) + "/" + std::to_string(fs);
   std::vector<std::string> env;
   for (char** e = environ; *e; ++e)

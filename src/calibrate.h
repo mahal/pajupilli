@@ -7,6 +7,8 @@
 
 #include "instrument.h"
 
+struct stat;
+
 namespace pajupilli {
 
 struct Calibration {
@@ -70,5 +72,10 @@ Calibration calibrate(const Instrument& inst, double a4, FILE* log, int lo = -1,
 // A bagpipe's chanter: the note's offset from equal temperament (cents), just against the drones'
 // A (src/calibrate.cc); 0 for any other instrument.
 double chanterJustCents(const Instrument& inst, int m);
+
+// stat() of the file this code was loaded from, for the calibration caches
+// to key on: /proc/self/exe on Linux; on macOS (no /proc) the program, or the
+// plug-in the sources are linked into. False if there is none.
+bool statSelf(struct stat* st);
 
 }  // namespace pajupilli
