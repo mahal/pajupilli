@@ -142,8 +142,13 @@ static_assert(N == 16, "the lane vectors hold 16 lanes");
 inline V16 loadRow(const float* r) { V16 v; __builtin_memcpy(&v, r, sizeof v); return v; }
 inline void storeRow(float* r, V16 v) { __builtin_memcpy(r, &v, sizeof v); }
 // Lane l gets lane l - 1 (lane 0 gets 0), lane l + 1 (lane 15 gets 0).
+#ifdef __clang__  // (clang has no __builtin_shuffle; its __builtin_shufflevector takes the same lanes as constants)
+inline V16 fromLeft(V16 x) { return __builtin_shufflevector(x, V16{}, 16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14); }
+inline V16 fromRight(V16 x) { return __builtin_shufflevector(x, V16{}, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16); }
+#else
 inline V16 fromLeft(V16 x) { return __builtin_shuffle(x, V16{}, I16{16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}); }
 inline V16 fromRight(V16 x) { return __builtin_shuffle(x, V16{}, I16{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}); }
+#endif
 // 1 in the lanes 1..14, 0 at the two anchors.
 inline V16 innerLanes() { return V16{0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0}; }
 template <class A>

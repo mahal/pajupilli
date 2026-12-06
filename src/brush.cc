@@ -318,7 +318,11 @@ void Brush::step() {
     // How far the end is into the film. (Summed as gcc's -ffast-math summed it when the heights were found here:
     // (g - z) + zh; the barrier keeps it so, the output the same to the bit.)
     double gz = g - t.z;
+#if defined(__x86_64__) || defined(__i386__)
     asm("" : "+x"(gz));
+#elif defined(__aarch64__)
+    asm("" : "+w"(gz));  // (the same barrier in an Arm floating-point register)
+#endif
     const double pen = gz + zh;
     double fc = 0;
     if (pen > 0) {

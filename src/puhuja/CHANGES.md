@@ -479,6 +479,15 @@ What to try in speech.
 - Judged by: the level match above; built, the singer renders. Not yet heard.
 - For puhuja: as it is.
 
+### 2026-12-06: string.cc builds with clang (macOS)
+- Motivation: pajupilli as an Audio Unit on macOS and iOS, built by Apple's clang: clang has GCC's vector
+  extensions but not `__builtin_shuffle`, so `string.cc` did not compile there.
+- Change: `string.cc`: `fromLeft` and `fromRight` under `__clang__` take `__builtin_shufflevector` with the same
+  lanes as constants (16 is the zero vector's first lane, as in GCC's form); GCC keeps `__builtin_shuffle`. Speech
+  under GCC unchanged (the same source).
+- Judged by: built with Apple clang (arm64); the lanes are the same indices.
+- For puhuja: as it is.
+
 ## The form of an entry
 
     ### YYYY-MM-DD: a short title
