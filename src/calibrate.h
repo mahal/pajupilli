@@ -77,5 +77,10 @@ double chanterJustCents(const Instrument& inst, int m);
 // to key on: /proc/self/exe on Linux; on macOS (no /proc) the program, or the
 // plug-in the sources are linked into. False if there is none.
 bool statSelf(struct stat* st);
+// The caches key on this text instead of the file's size and time, once it is
+// set (before the first instrument is built): a plug-in that ships caches made
+// at its build by another program from the same sources. statSelf() then
+// reports the text's hash as the size and 0 as the time. Empty: the file again.
+void setCacheIdentity(const char* id);
 
 }  // namespace pajupilli

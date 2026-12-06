@@ -1806,7 +1806,21 @@ static void logCalibration(const Instrument& inst, const Calibration& cal, FILE*
   }
 }
 
+static std::string& cacheIdentity() {
+  static std::string id;
+  return id;
+}
+
+void setCacheIdentity(const char* id) { cacheIdentity() = id ? id : ""; }
+
 bool statSelf(struct stat* st) {
+  if (!cacheIdentity().empty()) {
+    std::memset(st, 0, sizeof *st);
+    uint64_t h = 1469598103934665603ull;  // FNV-1a
+    for (unsigned char c : cacheIdentity()) h = (h ^ c) * 1099511628211ull;
+    st->st_size = off_t(h & 0x7fffffffffffffffull);
+    return true;
+  }
   const char* self = "/proc/self/exe";
 #ifdef __APPLE__
   // The file this function was loaded from (in an Audio Unit extension's
